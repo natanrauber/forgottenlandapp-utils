@@ -24,7 +24,7 @@ class Env {
 
     if (required.isNotEmpty) {
       for (EnvVar v in required) {
-        if (_map[v.name] == null || _map[v.name] == '' || _map[v.name] == '') throw 'Missing required environment variable: $v';
+        if (_map[v.name] == null || _map[v.name] == '') throw 'Missing required environment variable: $v';
       }
     }
   }
