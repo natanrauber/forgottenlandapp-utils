@@ -2,37 +2,31 @@
 
 extension MapExtension on Map<String, dynamic> {
   /// [clean]
-  /// * trim strings
-  /// * remove empty strings
-  /// * remove null fields
-  /// * remove empty lists
-  /// * calls clean() on submaps
-  /// * remove empty maps
+  /// * returns a new map; the original map (and its nested maps and lists)
+  ///   are left untouched
+  /// * trims strings
+  /// * calls clean() on submaps and on maps inside lists
+  /// * preserves null fields, empty strings, empty lists and empty maps:
+  ///   no data is dropped, so empty data stays present in API responses
   Map<String, dynamic> clean() {
-    final List<Map<String, dynamic>> toClean = <Map<String, dynamic>>[];
-    final List<String> toRemove = <String>[];
-
-    for (final String key in keys) {
-      if (this[key] is String) this[key] = this[key].trim();
-      if (this[key] is String && this[key] == '') toRemove.add(key);
-      if (this[key] == null) toRemove.add(key);
-      if (this[key] is List && (this[key] as List).isEmpty) toRemove.add(key);
-      if (this[key] is Map<String, dynamic>) {
-        toClean.add(this[key] as Map<String, dynamic>);
-      }
+    final Map<String, dynamic> result = <String, dynamic>{};
+    for (final MapEntry<String, dynamic> entry in entries) {
+      result[entry.key] = _cleanValue(entry.value);
     }
-
-    for (final Map<String, dynamic> map in toClean) {
-      map.clean();
-    }
-
-    for (final String key in keys) {
-      if (this[key] is Map && (this[key] as Map).isEmpty) toRemove.add(key);
-    }
-
-    for (final String key in toRemove) {
-      remove(key);
-    }
-    return this;
+    return result;
   }
+}
+
+dynamic _cleanValue(dynamic value) {
+  if (value is String) return value.trim();
+  if (value is Map<String, dynamic>) return value.clean();
+  if (value is Map) {
+    final Map<dynamic, dynamic> result = <dynamic, dynamic>{};
+    for (final MapEntry<dynamic, dynamic> entry in value.entries) {
+      result[entry.key] = _cleanValue(entry.value);
+    }
+    return result;
+  }
+  if (value is List) return value.map(_cleanValue).toList();
+  return value;
 }
