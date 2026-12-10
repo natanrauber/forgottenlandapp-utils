@@ -2,6 +2,12 @@
 
 extension MapExtension on Map<String, dynamic> {
   /// [clean]
+  ///
+  /// Mutates this map in place and returns it. This is deliberate: callers
+  /// (e.g. the models' `fromJson` constructors) call `json.clean();` as a
+  /// bare statement and rely on the map being cleaned in place, so do not
+  /// change this to return a new map without updating all of them.
+  ///
   /// * trim strings
   /// * remove empty strings
   /// * remove null fields
