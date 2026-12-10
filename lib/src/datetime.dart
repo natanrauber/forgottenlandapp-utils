@@ -6,13 +6,14 @@ class DT {
         timeZone: isSummerTime() ? 'CEST' : 'CET',
         utcAheadAmount: isSummerTime() ? 2 : 1,
       );
-  // Tibia's time is 10 hours behind Germany time
+  // Tibia's time is 10 hours behind Germany time, so the 10:00 server save
+  // in Germany is 00:00 Tibia time (the start of the Tibia day).
   static MyDateTime get tibia => MyDateTime(
         timeZone: 'Tibia',
         utcAheadAmount: isSummerTime() ? -8 : -9,
       );
 
-  // Summer time in Germany runs from the last Sunday in April to the last Sunday in October
+  // Summer time in Germany runs from the last Sunday in March to the last Sunday in October
   static bool isSummerTime() =>
       !DateTime.now().isBefore(_lastSundayOf(3)) && !DateTime.now().isAfter(_lastSundayOf(10));
 
