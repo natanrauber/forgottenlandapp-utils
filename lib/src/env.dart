@@ -1,6 +1,8 @@
 enum EnvVar {
   databaseKey,
   databaseUrl,
+  twitchClientId,
+  twitchClientSecret,
   pathEtl,
   pathForgottenLandApi,
   pathTibiaArchive,
