@@ -1,14 +1,17 @@
 class DT {
-  static MyDateTime germany = MyDateTime(
-    timeZone: isSummerTime() ? 'CEST' : 'CET',
-    utcAheadAmount: isSummerTime() ? 2 : 1,
-  );
+  // Recomputed on every access: these are long-lived server processes, and
+  // a value frozen at process start would keep the wrong DST offset for
+  // months after a summer/winter time change.
+  static MyDateTime get germany => MyDateTime(
+        timeZone: isSummerTime() ? 'CEST' : 'CET',
+        utcAheadAmount: isSummerTime() ? 2 : 1,
+      );
   // Tibia's time is 10 hours behind Germany time, so the 10:00 server save
   // in Germany is 00:00 Tibia time (the start of the Tibia day).
-  static MyDateTime tibia = MyDateTime(
-    timeZone: 'Tibia',
-    utcAheadAmount: isSummerTime() ? -8 : -9,
-  );
+  static MyDateTime get tibia => MyDateTime(
+        timeZone: 'Tibia',
+        utcAheadAmount: isSummerTime() ? -8 : -9,
+      );
 
   // Summer time in Germany runs from the last Sunday in March to the last Sunday in October
   static bool isSummerTime() =>
