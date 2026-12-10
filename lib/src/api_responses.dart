@@ -21,8 +21,64 @@ String _responseBody({Map<String, dynamic>? add}) {
   };
   Map<String, dynamic> map = <String, dynamic>{};
   map.addEntries(defaultBody.entries);
-  if (add != null) map.addEntries(add.entries);
+  if (add != null) {
+    // Sanitize first: values are converted to something jsonEncode can
+    // always encode, so building the body can never throw — and clean()
+    // below never sees a cyclic or otherwise unencodable value either.
+    for (final MapEntry<String, dynamic> entry in add.entries) {
+      map[entry.key] = _jsonSafe(entry.value);
+    }
+  }
   return jsonEncode(map.clean());
+}
+
+/// Converts [value] into something [jsonEncode] can always encode:
+/// JSON-native values pass through; maps and iterables are converted
+/// recursively (non-String map keys via `toString()`); objects that
+/// define `toJson()` keep their structured form; cyclic references are
+/// cut off; anything else is replaced by its `toString()`.
+dynamic _jsonSafe(dynamic value, [Set<Object>? seen]) {
+  if (value == null || value is num || value is String || value is bool) return value;
+  seen ??= Set<Object>.identity();
+  if (value is Map<dynamic, dynamic>) {
+    if (!seen.add(value)) return '[Circular reference]';
+    try {
+      final Map<String, dynamic> result = <String, dynamic>{};
+      for (final MapEntry<dynamic, dynamic> entry in value.entries) {
+        result[entry.key.toString()] = _jsonSafe(entry.value, seen);
+      }
+      return result;
+    } finally {
+      seen.remove(value);
+    }
+  }
+  if (value is Iterable<dynamic>) {
+    if (!seen.add(value)) return '[Circular reference]';
+    try {
+      return <dynamic>[for (final dynamic element in value) _jsonSafe(element, seen)];
+    } finally {
+      seen.remove(value);
+    }
+  }
+  if (!seen.add(value)) return '[Circular reference]';
+  try {
+    bool hasJson = false;
+    dynamic json;
+    try {
+      json = (value as dynamic).toJson();
+      hasJson = true;
+    } catch (_) {
+      hasJson = false;
+    }
+    if (hasJson) return _jsonSafe(json, seen);
+    try {
+      return value.toString();
+    } catch (_) {
+      return '[Unencodable value]';
+    }
+  } finally {
+    seen.remove(value);
+  }
 }
 
 class ApiResponse extends Response {
@@ -79,6 +135,15 @@ class ApiResponse extends Response {
       : super(
           500,
           headers: _responseHeader(),
-          body: _responseBody(add: <String, dynamic>{"response": e.toString()}),
+          body: _errorBody(e),
         );
+
+  /// Logs the full exception server-side and returns a generic error
+  /// body, so no internal details (paths, credentials, stack traces)
+  /// leak to clients.
+  static String _errorBody(dynamic e) {
+    customPrint('ApiResponse.error: $e', color: PrintColor.red);
+    if (e is Error) customPrint(e.stackTrace, color: PrintColor.red);
+    return _responseBody(add: <String, dynamic>{'response': 'Internal Server Error'});
+  }
 }
