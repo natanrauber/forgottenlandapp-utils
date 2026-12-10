@@ -11,6 +11,18 @@ enum EnvVar {
   pathTibiaDataApiSelfHosted,
 }
 
+/// Thrown when a required environment variable is missing (or blank).
+/// A proper [Exception], so it is caught by `on Exception` handlers and
+/// carries a stack trace — unlike throwing a raw [String].
+class MissingEnvException implements Exception {
+  final EnvVar variable;
+
+  const MissingEnvException(this.variable);
+
+  @override
+  String toString() => 'Missing required environment variable: ${variable.name}';
+}
+
 class Env {
   final Map<String, String?> _map = <String, String?>{};
 
@@ -23,8 +35,9 @@ class Env {
     _map.addAll(env);
 
     if (required.isNotEmpty) {
-      for (EnvVar v in required) {
-        if (_map[v.name] == null || _map[v.name] == '') throw 'Missing required environment variable: $v';
+      for (final EnvVar v in required) {
+        final String? value = _map[v.name];
+        if (value == null || value.trim().isEmpty) throw MissingEnvException(v);
       }
     }
   }
