@@ -33,12 +33,15 @@ String _responseBody({Map<String, dynamic>? add}) {
 }
 
 /// Converts [value] into something [jsonEncode] can always encode:
-/// JSON-native values pass through; maps and iterables are converted
+/// JSON-native values pass through (non-finite doubles — NaN and the
+/// infinities, which [jsonEncode] rejects — become their `toString()`,
+/// like the other unencodable values below); maps and iterables are converted
 /// recursively (non-String map keys via `toString()`); objects that
 /// define `toJson()` keep their structured form; cyclic references are
 /// cut off; anything else is replaced by its `toString()`.
 dynamic _jsonSafe(dynamic value, [Set<Object>? seen]) {
-  if (value == null || value is num || value is String || value is bool) return value;
+  if (value == null || value is String || value is bool) return value;
+  if (value is num) return value.isFinite ? value : value.toString();
   seen ??= Set<Object>.identity();
   if (value is Map<dynamic, dynamic>) {
     if (!seen.add(value)) return '[Circular reference]';
